@@ -4,6 +4,288 @@ This file records what was checked on 28 Nov 2026 for the nine Udacity rubric it
 
 Screenshots belong in `evidence/` on this machine. That folder is gitignored. Do not commit it.
 
+Follow **Screenshot walkthrough** below for the exact page, clicks, and filename for each failed rubric. Section I is the filename index and points back here.
+
+## Screenshot walkthrough
+
+This is the list to follow for the nine items in [docs/project_failed_rubric_feedback.md](docs/project_failed_rubric_feedback.md). The versions match this file and [docs/manual_verify.md](docs/manual_verify.md). Rubric 9 is the exception: save `random_forest_export` **v25** from run `8c120q11`. The `v30` / `h5jmcd2y` step in `docs/manual_verify.md` is a later `main` commit (`a24b565`), so that page does not prove tag `1.0.1`.
+
+### Before you start
+
+1. Open a private browser window on https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb. If the page asks you to log in, open the project settings, set the visibility to public, and reload the private window.
+2. Set the browser zoom to 100%.
+3. Leave `mlflow run` and `scripts/run_pipeline.sh` unrun. A new run moves the `:latest` alias.
+4. Save each image with `Cmd+Shift+4`, drag across the browser or Terminal window, move the file from the Desktop into `evidence/`, and rename it to the filename in that step. Leave the pixels as captured.
+
+On 29 Nov 2026, `/tmp/nyc_airbnb_verify` was not on this machine. Leave `03_model_load_success.png` and `03_model_prediction.png` missing unless you already have that folder in another copy. Downloading the artifact again is a new W&B run and can move `:latest`.
+
+### 1. `reference` alias
+
+**Failed check.** The reviewer could not see the alias `reference` on the latest `clean_sample.csv`.
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/clean_sample/clean_sample.csv/v0
+
+**Clicks.** Stay on **Overview**. The version selector must read **v0**. Leave v1 and v2 unselected.
+
+**In the frame.** Version `v0` and both alias chips, `reference` and `latest`.
+
+**Save.** `Cmd+Shift+4`, then `evidence/01_reference_alias.png`.
+
+**Pass.** Both chips sit on v0. A page that shows only `latest`, or that shows v1 or v2, fails this rubric.
+
+### 2. Split artifacts
+
+**Failed check.** The reviewer could see the artifact names and could not confirm the producer run, the 0.2 test fraction, or the row counts.
+
+Three images.
+
+**2a. Train/validation file**
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/trainval_data/trainval_data.csv/v5
+
+**Clicks.** Stay on **Overview**. Select version **v5**. v6 is the sample2 split.
+
+**In the frame.** Version `v5` and producer run `gr50k0j7`. If a preview or metadata line shows a row count, it must read 15,200.
+
+**Save.** `evidence/02_trainval_artifact.png`.
+
+**2b. Test file**
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/test_data/test_data.csv/v5
+
+**Clicks.** Stay on **Overview**. Select version **v5**.
+
+**In the frame.** Version `v5` and producer run `gr50k0j7`. If a row count is on the page, it must read 3,801.
+
+**Save.** `evidence/02_test_artifact.png`.
+
+**2c. Split run**
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/gr50k0j7
+
+**Clicks.** Open the **Overview** tab.
+
+**In the frame.** State finished, job type `train_val_test_split`, and config `test_size` `0.2`.
+
+**Save.** `evidence/02_split_execution.png`.
+
+**Pass.** v5 is selected on both artifacts, both name run `gr50k0j7`, and the run config shows `test_size` 0.2. The checked row counts are 15,200 + 3,801 = 19,001.
+
+### 3. Loadable `random_forest_export`
+
+**Failed check.** The artifact name was visible. The reviewer did not download it or call `mlflow.sklearn.load_model`.
+
+**3a. Artifact page**
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29
+
+**Clicks.** Stay on **Overview**.
+
+**In the frame.** Type `model_export`, version `v29`, alias chip `prod`, and the creating run `enbqfpe1`.
+
+**Save.** `evidence/03_model_artifact.png`.
+
+**Pass.** The chip reads `prod` on v29, and the creating run is `enbqfpe1`.
+
+**3b. Terminal load and prediction**
+
+Run this only when `/tmp/nyc_airbnb_verify/model_v29` is still a directory on this Mac. That path was absent on 29 Nov 2026. When it is absent, leave the two terminal filenames missing.
+
+Use the scikit-learn 1.7.2 interpreter from section C. The `nyc_airbnb_dev` environment is 1.9.1 and fails inside `SimpleImputer` on `predict`.
+
+```bash
+PY="/opt/homebrew/Caskroom/miniforge/base/envs/mlflow-b63611cb4589da7e1aa1384e4eb1e22c86eeb3ba/bin/python"
+test -d /tmp/nyc_airbnb_verify/model_v29
+```
+
+Set `csv_path` in the script to the local `test_data.csv` v5 file that was saved with that download. The file must have 3,801 rows. Keep any `WANDB_API_KEY` out of the frame.
+
+```bash
+"$PY" - <<'PY'
+import mlflow
+import pandas as pd
+
+model = mlflow.sklearn.load_model("/tmp/nyc_airbnb_verify/model_v29")
+print(type(model).__name__)
+print(list(model.named_steps))
+
+csv_path = "/tmp/nyc_airbnb_verify/test_data_v5.csv"  # local v5 file; rename if needed
+frame = pd.read_csv(csv_path)
+print(len(frame))
+X = frame.drop(columns=["price"]).iloc[:2]
+print(model.predict(X))
+PY
+```
+
+**In the frame.** First image: `Pipeline` and the step names `preprocessor` and `random_forest`. Second image: `3801` and the two predictions `181.1336` and `165.1172`.
+
+**Save.** `evidence/03_model_load_success.png` and `evidence/03_model_prediction.png`.
+
+**Pass.** The printed type is `Pipeline`, the steps are those two names, the frame length is 3,801, and the two predictions match. A one-row frame fails inside `TfidfVectorizer`. A 1.9.1 traceback is not a pass.
+
+### 4. More than two hyperparameter runs
+
+**Failed check.** The reviewer could not list at least three finished training jobs with different hyperparameters and validation MAE. W&B has no stable URL for a filtered run table.
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb
+
+**Clicks.**
+
+1. Left sidebar, **Runs**.
+2. Filter **Job Type** to `train_random_forest`.
+3. Add columns `mae`, `max_tfidf_features`, and `max_features`.
+
+**In the frame.** At least three of these four runs, with different hyperparameter pairs:
+
+| Run | Open this run if you need the single-run page | max_tfidf_features | max_features | Validation MAE |
+| --- | --- | ---: | ---: | ---: |
+| `o6zcj2pc` | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/o6zcj2pc | 10 | 0.1 | 36.28 |
+| `efwr3p3j` | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/efwr3p3j | 10 | 0.33 | 33.87 |
+| `sloz32wc` | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/sloz32wc | 30 | 0.1 | 36.04 |
+| `enbqfpe1` | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/enbqfpe1 | 30 | 0.33 | 33.80 |
+
+The page may show the full stored MAE (for example 33.804) instead of the rounded value.
+
+**Save.** `evidence/04_hyperparameter_runs.png`.
+
+**Pass.** The filter is `train_random_forest`, at least three runs are finished, and their `max_tfidf_features` / `max_features` pairs differ. The lowest MAE in this set is on `enbqfpe1`.
+
+### 5. `prod` alias
+
+**Failed check.** The reviewer could not see the alias `prod` on the winning `random_forest_export` version. An older note pointed at v12.
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29
+
+**Clicks.** Stay on **Overview**. This is the same page as step 3a.
+
+**In the frame.** Version `v29` and the alias chip `prod`.
+
+**Save.** `evidence/05_prod_model_alias.png`. Copy `03_model_artifact.png` to this name when that image already shows `prod` on `v29`.
+
+**Pass.** The chip reads `prod` on v29. `latest` is on v30. v12 has no alias. A screenshot of v12 or of v30 fails this rubric.
+
+### 6. Test MAE next to validation MAE
+
+**Failed check.** The reviewer did not recompute the test metrics. The numbers below are the stored run summaries.
+
+**6a. Validation**
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/enbqfpe1
+
+**Clicks.** Open **Overview**.
+
+**In the frame.** `mae` about 33.80 (stored 33.804) and `r2` about 0.565.
+
+**Save.** `evidence/06_validation_metrics.png`.
+
+**6b. Test**
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/q93hch9a
+
+**Clicks.** Open **Overview**.
+
+**In the frame.** `mae` about 33.29 (stored 33.288) and `r2` about 0.581. Include the used-artifact lines `random_forest_export:v29` and `test_data.csv:v5` when that panel is on the same screen.
+
+**Save.** `evidence/06_test_metrics.png`.
+
+**Pass.** The two MAE values are the ones above. They differ by about half a dollar.
+
+### 7. Lineage
+
+**Failed check.** The reviewer did not get a rendered Lineage graph. W&B has no separate URL for the graph image. This is the image to upload if the Udacity form asks for one.
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29
+
+**Clicks.** Click the **Lineage** tab. Leave **Files** and **Charts** unselected. Zoom the graph out until the whole chain fits.
+
+**In the frame.** Version `v29`, alias `prod`, and this chain:
+
+```text
+sample.csv → clean_sample.csv → trainval_data.csv → random_forest_export
+```
+
+**Save.** `evidence/07_complete_pipeline_lineage.png`.
+
+**Pass.** Those four nodes are connected in that order, the version is `v29`, and the alias chip is `prod`. `test_data.csv` may appear as a second output of the split. It is not an input to `v29`.
+
+### 8. Release 1.0.0 fails on sample2
+
+**Failed check.** The reviewer did not re-execute tag `1.0.0` on `sample2.csv`. The W&B **Logs** tab for this run is a one-line wandb reinit message. It does not contain `test_proper_boundaries` or `assert np.int64(1) == 0`. Save the two pages below. Submit the Logs tab only as a picture of that short console, never as the pytest failure.
+
+**8a. GitHub release**
+
+**Open.** https://github.com/mynamerahulkumar/UcityBuild_ml_pipeline_short_term_rental_Price/releases/tag/1.0.0
+
+**In the frame.** Tag `1.0.0` and commit `dfd430d`.
+
+**Save.** `evidence/08_release_page.png`.
+
+**8b. Data-check run**
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/tys16ox1
+
+**Clicks.** Open **Overview**.
+
+**In the frame.** Job type `data_tests` and git commit `dfd430d`.
+
+**Save.** `evidence/08_release_1_0_0_expected_failure.png`.
+
+**Pass.** The release page shows `dfd430d` and the run overview shows the same commit with job type `data_tests`.
+
+**Terminal, only if the scrollback still exists.** If a Terminal or MLflow log from 23 Nov 2026 still prints `test_proper_boundaries` and `assert np.int64(1) == 0` for commit `dfd430d`, save that window as `evidence/08_pytest_failure_terminal.png`. When that scrollback is gone, leave the extra file missing. Leave the release command unrun.
+
+### 9. Release 1.0.1 trains a new model
+
+**Failed check.** The reviewer did not re-execute tag `1.0.1` on `sample2.csv`. The tag-commit training run is `8c120q11`, artifact `v25`, validation MAE 31.90. Run `h5jmcd2y` logged `v30` from commit `a24b565`. That is later `main`. The page to skip for this rubric is https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v30 and https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/h5jmcd2y.
+
+The **Logs** tab of the data-check run does not contain `6 passed`.
+
+**9a. GitHub release**
+
+**Open.** https://github.com/mynamerahulkumar/UcityBuild_ml_pipeline_short_term_rental_Price/releases/tag/1.0.1
+
+**In the frame.** Tag `1.0.1` and commit `fb06810`.
+
+**Save.** `evidence/09_release_page.png`.
+
+**9b. Data-check run**
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/zkt33i1l
+
+**Clicks.** Open **Overview**.
+
+**In the frame.** Job type `data_tests` and git commit `fb06810`.
+
+**Save.** `evidence/09_release_1_0_1_success.png`.
+
+**9c. Training run at the tag commit**
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/8c120q11
+
+**Clicks.** Open **Overview**.
+
+**In the frame.** Job type `train_random_forest` and `mae` about 31.90 (stored 31.900).
+
+**Save.** `evidence/09_training_run.png`.
+
+**9d. Model from that run**
+
+**Open.** https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v25
+
+**Clicks.** Stay on **Overview**.
+
+**In the frame.** Version `v25` and producer run `8c120q11`.
+
+**Save.** `evidence/09_new_model_artifact.png`.
+
+**9e. `prod` stays on the sample1 model**
+
+Re-open https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29 and confirm the **Overview** chip is still `prod`. That image is already `evidence/05_prod_model_alias.png`.
+
+**Pytest line, only if the scrollback still exists.** Save `evidence/09_six_tests_passed.png` only from a real log that prints `6 passed` for commit `fb06810`. Otherwise leave that filename missing.
+
+**Pass.** The release page shows `fb06810`, run `zkt33i1l` records that commit, `v25` was logged by `8c120q11` with validation MAE about 31.90, and `prod` is still on v29.
+
 ## A. Project and submission links
 
 - **GitHub repository:** https://github.com/mynamerahulkumar/UcityBuild_ml_pipeline_short_term_rental_Price
@@ -41,10 +323,14 @@ Completed on 28 Nov 2026:
 - Run `q93hch9a` scored that same model on `test_data.csv:v5` (test MAE 33.288, R² 0.581).
 - Tag `1.0.0` has no geographic filter. Tag `1.0.1` and the current `basic_cleaning` script do.
 
-Still pending, because it cannot be completed from the API:
+Still to capture in the browser, using **Screenshot walkthrough**:
 
-- A screenshot of the W&B **Lineage** tab on `random_forest_export:v29`.
-- The pytest summary for the release data checks. The stored `output.log` for those runs contains only a W&B reinit message, not `6 passed` and not `assert np.int64(1) == 0`.
+- Rubrics 1–7: the alias, split, model, hyperparameter, metric, and **Lineage** pages. The Lineage tab on `random_forest_export:v29` is the image for the Udacity form.
+- Rubrics 8 and 9: the GitHub release pages and the W&B run and artifact pages in that walkthrough.
+
+Still pending, because it is not stored on the W&B run:
+
+- The pytest summary for the release data checks. The stored `output.log` for those runs contains only a W&B reinit message, not `6 passed` and not `assert np.int64(1) == 0`. Capture that text only from Terminal scrollback from 23 Nov 2026. The **Logs** tab does not contain it.
 
 `reference` and `prod` were not moved.
 
@@ -365,56 +651,43 @@ mlflow run https://github.com/mynamerahulkumar/UcityBuild_ml_pipeline_short_term
 
 ## I. Screenshot evidence checklist
 
-Save files under `evidence/`. Do not add that folder to git unless you explicitly decide to. Every image must be a capture of the W&B page or the terminal. Do not draw or edit the evidence.
+Save files under `evidence/`. Do not add that folder to git unless you explicitly decide to. Every image must be a capture of the W&B page, the GitHub release page, or the terminal. Do not draw or edit the evidence.
 
-| Filename | Required | Screenshot to capture | Where to capture it | What must be visible | Rubric |
-| --- | --- | --- | --- | --- | --- |
-| `01_reference_alias.png` | Mandatory | `clean_sample.csv` aliases | W&B artifact `v0` | Version `v0` and chips `reference` and `latest` | 1 |
-| `02_trainval_artifact.png` | Mandatory | Training/validation artifact | W&B artifact `trainval_data.csv` `v5` | Version `v5`, producer run `gr50k0j7` | 2 |
-| `02_test_artifact.png` | Mandatory | Test artifact | W&B artifact `test_data.csv` `v5` | Version `v5`, producer run `gr50k0j7` | 2, 6 |
-| `02_split_execution.png` | Mandatory | Split run | W&B run `gr50k0j7` | State finished, job `train_val_test_split`, `test_size` 0.2 | 2 |
-| `03_model_artifact.png` | Mandatory | Model export | W&B artifact `random_forest_export` `v29` | Type `model_export`, version `v29`, alias `prod`, run `enbqfpe1` | 3, 5 |
-| `03_model_load_success.png` | Mandatory | Local load | Terminal on this Mac | `mlflow.sklearn.load_model` result: `Pipeline`, steps `preprocessor` and `random_forest`. No API key. | 3 |
-| `03_model_prediction.png` | Mandatory | Local prediction | Same terminal | Two predictions `181.1336` and `165.1172`, or a fresh successful `predict`. No API key. | 3 |
-| `04_hyperparameter_runs.png` | Mandatory | Run comparison | W&B Runs, job type `train_random_forest` | At least three of `o6zcj2pc`, `efwr3p3j`, `sloz32wc`, `enbqfpe1`, with MAE and the two hyperparameters | 4 |
-| `05_prod_model_alias.png` | Mandatory | `prod` chip | Same `v29` artifact page | Alias `prod` on `v29`. `latest` must not be the only chip. | 5 |
-| `06_validation_metrics.png` | Mandatory | Validation metrics | W&B run `enbqfpe1` Overview | `mae` 33.804 and `r2` 0.565 | 6 |
-| `06_test_metrics.png` | Mandatory | Test metrics | W&B run `q93hch9a` Overview | `mae` 33.288 and `r2` 0.581. Used artifacts `v29` and `test_data.csv:v5` if that panel is on the same screen. | 6 |
-| `07_complete_pipeline_lineage.png` | Mandatory | Lineage graph | `random_forest_export` `v29`, tab **Lineage** | Version `v29`, alias `prod`, and the chain into `trainval_data.csv` and `clean_sample.csv` | 7 |
-| `08_release_1_0_0_expected_failure.png` | Mandatory if a real pytest log still exists | Initial failure | Terminal or MLflow output from the 23 Nov tag run | Tag or commit `dfd430d`, sample2, and `test_proper_boundaries` failing. The W&B log for `tys16ox1` does not contain this text. | 8 |
-| `09_release_1_0_1_success.png` | Mandatory if a real pytest log still exists | Fixed release | Terminal or MLflow output from the tag `1.0.1` run | Commit `fb06810` and a completed data check | 9 |
-| `09_six_tests_passed.png` | Mandatory if a real pytest log still exists | Six tests | Same log | The line that reports 6 passed | 9 |
-| `09_new_model_artifact.png` | Mandatory | Model from the tag commit | W&B artifact `random_forest_export` `v25` | Version `v25`, producer run `8c120q11`, validation MAE 31.90 | 9 |
+Clicks, the pass check, and the macOS capture steps are in **Screenshot walkthrough**. This table is the filename index.
+
+| Filename | Required | Direct link | What must be visible | Rubric |
+| --- | --- | --- | --- | --- |
+| `01_reference_alias.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/clean_sample/clean_sample.csv/v0 | Version `v0` and chips `reference` and `latest` | 1 |
+| `02_trainval_artifact.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/trainval_data/trainval_data.csv/v5 | Version `v5`, producer run `gr50k0j7`. Row count 15,200 when the page shows one. | 2 |
+| `02_test_artifact.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/test_data/test_data.csv/v5 | Version `v5`, producer run `gr50k0j7`. Row count 3,801 when the page shows one. | 2, 6 |
+| `02_split_execution.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/gr50k0j7 | State finished, job `train_val_test_split`, `test_size` 0.2 | 2 |
+| `03_model_artifact.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29 | Type `model_export`, version `v29`, alias `prod`, run `enbqfpe1` | 3, 5 |
+| `03_model_load_success.png` | Only if `/tmp/nyc_airbnb_verify/model_v29` is on disk | No page. Screenshot walkthrough, rubric 3b. | `Pipeline` and steps `preprocessor` and `random_forest`. No API key. | 3 |
+| `03_model_prediction.png` | Only if that same local folder is on disk | No page. Screenshot walkthrough, rubric 3b. | Predictions `181.1336` and `165.1172` from two rows of `test_data.csv` v5. No API key. | 3 |
+| `04_hyperparameter_runs.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb | Runs filtered to job type `train_random_forest`. At least three of `o6zcj2pc`, `efwr3p3j`, `sloz32wc`, `enbqfpe1`, with MAE and the two hyperparameters. Single-run links are in the walkthrough. | 4 |
+| `05_prod_model_alias.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29 | Alias `prod` on `v29` | 5 |
+| `06_validation_metrics.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/enbqfpe1 | Overview `mae` 33.804 and `r2` 0.565 | 6 |
+| `06_test_metrics.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/q93hch9a | Overview `mae` 33.288 and `r2` 0.581. Used artifacts `v29` and `test_data.csv:v5` when that panel is on the same screen. | 6 |
+| `07_complete_pipeline_lineage.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29 | **Lineage** tab. Version `v29`, alias `prod`, chain `sample.csv` → `clean_sample.csv` → `trainval_data.csv` → `random_forest_export` | 7 |
+| `08_release_page.png` | Mandatory | https://github.com/mynamerahulkumar/UcityBuild_ml_pipeline_short_term_rental_Price/releases/tag/1.0.0 | Tag `1.0.0` and commit `dfd430d` | 8 |
+| `08_release_1_0_0_expected_failure.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/tys16ox1 | Overview. Job type `data_tests` and commit `dfd430d`. The **Logs** tab does not contain the pytest assertion. | 8 |
+| `08_pytest_failure_terminal.png` | Only if 23 Nov 2026 scrollback still exists | No page. Screenshot walkthrough, rubric 8. | `test_proper_boundaries` and `assert np.int64(1) == 0` for commit `dfd430d` | 8 |
+| `09_release_page.png` | Mandatory | https://github.com/mynamerahulkumar/UcityBuild_ml_pipeline_short_term_rental_Price/releases/tag/1.0.1 | Tag `1.0.1` and commit `fb06810` | 9 |
+| `09_release_1_0_1_success.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/zkt33i1l | Overview. Job type `data_tests` and commit `fb06810`. The **Logs** tab does not contain `6 passed`. | 9 |
+| `09_training_run.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/8c120q11 | Overview. Job type `train_random_forest` and `mae` 31.90 | 9 |
+| `09_new_model_artifact.png` | Mandatory | https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v25 | Version `v25`, producer run `8c120q11` | 9 |
+| `09_six_tests_passed.png` | Only if a real pytest log still exists | No page. Screenshot walkthrough, rubric 9. | The line that reports 6 passed for commit `fb06810` | 9 |
 
 ### How to capture each file
 
-1. **`01_reference_alias.png`.** Open https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/clean_sample/clean_sample.csv/v0 in a browser. Select version **v0**. Keep the alias chips in frame. Save the URL with the image. Rubric 1.
+Follow **Screenshot walkthrough**. The steps there are the ones to use. This index does not repeat them.
 
-2. **`02_trainval_artifact.png`.** Open https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/trainval_data/trainval_data.csv/v5. Select **v5**, not `v6`. The producer should be run `gr50k0j7`. Rubric 2.
+The tag `1.0.1` model page is https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v25 from run https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/8c120q11. Leave these two pages out of the rubric 9 images. They are the later sample2 export from commit `a24b565`:
 
-3. **`02_test_artifact.png`.** Open https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/test_data/test_data.csv/v5. Select **v5**. Rubrics 2 and 6.
+- https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v30
+- https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/h5jmcd2y
 
-4. **`02_split_execution.png`.** Open https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/gr50k0j7. Open **Overview**. The config must show `test_size` `0.2` and state finished. Rubric 2.
-
-5. **`03_model_artifact.png`.** Open https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29. Show type, version `v29`, alias `prod`, and run `enbqfpe1`. Rubrics 3 and 5.
-
-6. **`03_model_load_success.png` and `03_model_prediction.png`.** In Terminal, use the scikit-learn 1.7.2 environment named in section C. Load `/tmp/nyc_airbnb_verify/model_v29` if that download is still present, or download `random_forest_export:v29` again. The load image must show `Pipeline` and the step names. The prediction image must show numeric predictions. Crop out any `WANDB_API_KEY`. Rubric 3.
-
-7. **`04_hyperparameter_runs.png`.** Open https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb. Go to **Runs**. Filter **Job Type** to `train_random_forest`. Add columns `mae`, `r2`, `max_tfidf_features`, and `max_features`. Leave at least three of the four run IDs from section F on screen, with different hyperparameter pairs. Rubric 4.
-
-8. **`05_prod_model_alias.png`.** Use the same `v29` page as step 5. The `prod` chip must be readable. You can use one image for `03_model_artifact.png` and this file if both facts are in the frame, and save it under both names. Rubric 5.
-
-9. **`06_validation_metrics.png`.** Open https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/enbqfpe1 and the **Overview** panel. `mae` and `r2` must be readable. Rubric 6.
-
-10. **`06_test_metrics.png`.** Open https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/q93hch9a **Overview**. Show test `mae` and `r2`. If the Artifacts panel is available, include `random_forest_export:v29` and `test_data.csv:v5`. Rubric 6.
-
-11. **`07_complete_pipeline_lineage.png`.** Open https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29. Click the **Lineage** tab. Do not capture **Files** or **Charts**. The graph must show `v29` connected back through `trainval_data.csv` to `clean_sample.csv`. This is the screenshot for the Udacity form. Rubric 7.
-
-12. **`08_release_1_0_0_expected_failure.png`.** The W&B log at https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/tys16ox1 does not contain the pytest failure. Capture this only from a terminal or MLflow run output that actually prints `test_proper_boundaries` and the assertion for commit `dfd430d`. If that scrollback is gone, leave the file missing and keep rubric 8 pending. Do not run the release command unless you accept that `:latest` will move. Rubric 8.
-
-13. **`09_release_1_0_1_success.png` and `09_six_tests_passed.png`.** Same constraint. The W&B log at https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/zkt33i1l does not contain `6 passed`. Capture those files only from a real pytest log for commit `fb06810`. Rubric 9.
-
-14. **`09_new_model_artifact.png`.** Open https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v25. Show version `v25` and run `8c120q11`. Do not substitute `v30`. Rubric 9.
+[docs/manual_verify.md](docs/manual_verify.md) still lists `v30` and `h5jmcd2y` for rubric 9. This file is the list to follow.
 
 ## J. Final resubmission checklist
 
@@ -429,10 +702,11 @@ Save files under `evidence/`. Do not add that folder to git unless you explicitl
 - Updated the submission links in [README.md](README.md) so they no longer send a reviewer to `v12` for `prod`.
 - Left aliases, tags, and releases unchanged. Did not commit.
 
-### You still do in W&B
+### You still do
 
-- Capture `evidence/07_complete_pipeline_lineage.png` from the **Lineage** tab on `v29`.
-- Capture the alias, split, model, hyperparameter, and metric screenshots in section I. The API check does not replace the images the form asks for.
+Follow **Screenshot walkthrough**. That section is the list of pages, clicks, and filenames for all nine failed rubrics. The API check does not replace those images.
+
+The image for the Udacity form is `evidence/07_complete_pipeline_lineage.png`, from the **Lineage** tab on `random_forest_export` v29.
 
 ### Needs your approval before anyone does it
 
@@ -443,7 +717,12 @@ Save files under `evidence/`. Do not add that folder to git unless you explicitl
 
 ### Screenshots still to capture
 
-All 16 filenames in section I. The three pytest images (`08_...`, `09_release_1_0_1_success.png`, `09_six_tests_passed.png`) can be captured only from a log that actually contains the pytest lines.
+Every mandatory filename in section I, by the steps in **Screenshot walkthrough**.
+
+Leave these missing when the source is gone:
+
+- `03_model_load_success.png` and `03_model_prediction.png`, when `/tmp/nyc_airbnb_verify/model_v29` is not on disk. It was absent on 29 Nov 2026.
+- `08_pytest_failure_terminal.png` and `09_six_tests_passed.png`, when the 23 Nov 2026 pytest scrollback is gone. The W&B **Logs** tabs do not contain those lines.
 
 ### Links to paste into the Udacity submission
 
