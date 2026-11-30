@@ -50,6 +50,3 @@ eda_profile_raw.html
 eda_profile_clean.html
 rf_config.json
 random_forest_dir/
-
-# Local rubric screenshots. Do not commit these.
-evidence/
