@@ -14,42 +14,42 @@ The `nyc_airbnb` project is public. [Rubric evidence](#rubric-evidence) lists ev
 
 ## Rubric evidence
 
-Screenshots live in `evidence/`. The nine items below are the ones a reviewer could not confirm from the remote pages. The pass values match the runs already stored in W&B.
+This section follows the project rubric order. [main.py](main.py) runs `download`, `basic_cleaning`, `data_check`, `data_split`, and `train_random_forest` from [config.yaml](config.yaml). `test_regression_model` is implemented in `main.py` and left commented out of the default step list. Screenshots are included for the nine checks a reviewer could not confirm from the remote pages. The pass values match the runs already stored in W&B.
 
-### W&B project and repository links
+### 1. Public W&B project and both links
 
-The project is public, and both required links are in [Submission](#submission):
+The project `nyc_airbnb` is public. Both required links are in [Submission](#submission):
 
 - https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb
 - https://github.com/mynamerahulkumar/UcityBuild_ml_pipeline_short_term_rental_Price
 
-### Sample data, EDA, and cleaning
+### 2. Sample data and EDA
 
 [sample.csv v0](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/raw_data/sample.csv/v0) is the sample1 raw file. Upload run [5u0qqphp](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/5u0qqphp). `:latest` is currently the sample2 file, v1.
 
 [EDA.ipynb](EDA.ipynb) sits in the repository root next to [main.py](main.py) and [config.yaml](config.yaml). [notes.md](notes.md) is the checklist that notebook follows. The notebook fetches `sample.csv` from W&B, keeps prices from 10 to 350, converts `last_review`, and leaves missing values for the inference pipeline.
 
-The `basic_cleaning` step is under `src/`:
+### 3. Basic cleaning
+
+The `basic_cleaning` step is under `src/` and is called from [main.py](main.py). Its parameters come from [config.yaml](config.yaml). [src/basic_cleaning/run.py](src/basic_cleaning/run.py) logs the download, the price filter, the `last_review` conversion, the row count, and the upload.
 
 - [src/basic_cleaning/conda.yml](src/basic_cleaning/conda.yml) pins pandas
 - [src/basic_cleaning/MLproject](src/basic_cleaning/MLproject) declares `input_artifact`, `output_artifact`, `output_type`, and `output_description` as strings, and `min_price` and `max_price` as floats
-- [src/basic_cleaning/run.py](src/basic_cleaning/run.py) filters price, converts `last_review`, and keeps longitude [-74.25, -73.50] and latitude [40.5, 41.2]
+- [src/basic_cleaning/run.py](src/basic_cleaning/run.py) filters price and converts `last_review`
 
 The uploaded clean file is [clean_sample.csv v0](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/clean_sample/clean_sample.csv/v0).
 
-[src/data_check/test_data.py](src/data_check/test_data.py) defines `test_row_count` (more than 15,000 rows and fewer than 1,000,000) and `test_price_range` (prices from 10 to 350). Data-check run [214g6keg](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/214g6keg) is job type `data_tests`.
+### 4. Reference alias and data tests
 
-[src/train_random_forest/run.py](src/train_random_forest/run.py) contains `SimpleImputer(strategy="most_frequent")`, `OneHotEncoder`, `sk_pipe.fit`, `mlflow.sklearn.save_model`, and `run.summary["mae"]`.
-
-### 1. `reference` alias
-
-[clean_sample.csv v0](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/clean_sample/clean_sample.csv/v0) carries both `reference` and `latest`. The file has 19,001 rows and no listing outside the NYC box.
+This check came back as Needs Improvement. [clean_sample.csv v0](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/clean_sample/clean_sample.csv/v0) carries both `reference` and `latest`. The file has 19,001 rows and no listing outside the NYC box.
 
 ![reference and latest aliases on clean_sample.csv v0](evidence/01_reference_alias.png)
 
-### 2. Train and test split
+[src/data_check/test_data.py](src/data_check/test_data.py) defines `test_row_count` (more than 15,000 rows and fewer than 1,000,000) and `test_price_range` (prices from 10 to 350). Data-check run [214g6keg](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/214g6keg) is job type `data_tests`.
 
-[Run gr50k0j7](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/gr50k0j7) is job type `train_val_test_split` with `test_size` 0.2. It wrote [trainval_data.csv v5](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/trainval_data/trainval_data.csv/v5) (15,200 rows) and [test_data.csv v5](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/test_data/test_data.csv/v5) (3,801 rows). 15,200 + 3,801 = 19,001. `:latest` on both split artifacts is now v6, the sample2 split.
+### 5. Train and test split
+
+This check came back as Needs Improvement. [main.py](main.py) calls `train_val_test_split` with `test_size`, `random_seed`, and `stratify_by` from [config.yaml](config.yaml). [Run gr50k0j7](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/gr50k0j7) is job type `train_val_test_split` with `test_size` 0.2. It wrote [trainval_data.csv v5](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/trainval_data/trainval_data.csv/v5) (15,200 rows) and [test_data.csv v5](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/test_data/test_data.csv/v5) (3,801 rows). 15,200 + 3,801 = 19,001. `:latest` on both split artifacts is now v6, the sample2 split.
 
 ![split run gr50k0j7 finished with test_size 0.2](evidence/02_split_execution.png)
 
@@ -57,9 +57,11 @@ The uploaded clean file is [clean_sample.csv v0](https://wandb.ai/dharacoding-dh
 
 ![test_data.csv v5](evidence/02_test_artifact.png)
 
-### 3. Loadable `random_forest_export`
+### 6. Random forest training and export
 
-[random_forest_export v29](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29) is type `model_export`, alias `prod`, created by [run enbqfpe1](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/enbqfpe1). `mlflow.sklearn.load_model` with scikit-learn 1.7.2 returned a `Pipeline` with steps `preprocessor` and `random_forest`. The first two rows of `test_data.csv` v5 (3,801 rows) predicted 181.1336 and 165.1172.
+[src/train_random_forest/run.py](src/train_random_forest/run.py) downloads the training data from W&B, builds `non_ordinal_categorical_preproc` with `SimpleImputer(strategy="most_frequent")` and `OneHotEncoder`, fits `sk_pipe`, saves the model with `mlflow.sklearn.save_model`, uploads `random_forest_export`, and logs `run.summary["mae"]`. [main.py](main.py) runs this step.
+
+This artifact check came back as Needs Improvement. [random_forest_export v29](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29) is type `model_export`, alias `prod`, created by [run enbqfpe1](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/enbqfpe1). `mlflow.sklearn.load_model` with scikit-learn 1.7.2 returned a `Pipeline` with steps `preprocessor` and `random_forest`. The first two rows of `test_data.csv` v5 (3,801 rows) predicted 181.1336 and 165.1172.
 
 ![random_forest_export v29 with the prod alias](evidence/03_model_artifact.png)
 
@@ -67,9 +69,9 @@ The uploaded clean file is [clean_sample.csv v0](https://wandb.ai/dharacoding-dh
 
 ![two-row prediction from the loaded model](evidence/03_model_prediction.png)
 
-### 4. More than two hyperparameter runs
+### 7. Hyperparameter search
 
-On the project [Runs](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb) page, filter **Job Type** to `train_random_forest`. These four finished runs used `trainval_data.csv:v5` and differ in `max_tfidf_features` and `max_features`:
+This check came back as Needs Improvement. On the project [Runs](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb) page, filter **Job Type** to `train_random_forest`. These four finished runs used `trainval_data.csv:v5` and differ in `max_tfidf_features` and `max_features`:
 
 - [o6zcj2pc](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/o6zcj2pc): 10 and 0.1, validation MAE 36.28
 - [efwr3p3j](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/efwr3p3j): 10 and 0.33, validation MAE 33.87
@@ -78,41 +80,53 @@ On the project [Runs](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb) page
 
 ![train_random_forest runs with different hyperparameters](evidence/04_hyperparameter_runs.png)
 
-### 5. `prod` alias
+### 8. `prod` alias
 
-`prod` is on [random_forest_export v29](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29), the lowest sample1 validation MAE (33.80). `:latest` is [v30](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v30), a later sample2 export. [v12](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v12) from [run zyzw136a](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/zyzw136a) has the same validation MAE and no longer carries `prod`.
+This check came back as Needs Improvement. `prod` is on [random_forest_export v29](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29), the lowest sample1 validation MAE (33.80). `:latest` is [v30](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v30), a later sample2 export. [v12](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v12) from [run zyzw136a](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/zyzw136a) has the same validation MAE and no longer carries `prod`.
 
 ![prod alias on random_forest_export v29](evidence/05_prod_model_alias.png)
 
-### 6. Test MAE next to validation MAE
+### 9. Test MAE next to validation MAE
 
-[Run enbqfpe1](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/enbqfpe1) validation MAE is 33.80 (r2 0.565). [Run q93hch9a](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/q93hch9a) scored `random_forest_export:v29` on `test_data.csv:v5` and logged test MAE 33.29 (r2 0.581). The two errors differ by about half a dollar.
+This check came back as Needs Improvement. `test_regression_model` is implemented in [main.py](main.py) and stays commented out of the default step list. [Run enbqfpe1](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/enbqfpe1) validation MAE is 33.80 (r2 0.565). [Run q93hch9a](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/q93hch9a) scored `random_forest_export:v29` on `test_data.csv:v5` and logged test MAE 33.29 (r2 0.581). The two errors differ by about half a dollar.
 
 ![validation MAE 33.80 on run enbqfpe1](evidence/06_validation_metrics.png)
 
 ![test MAE 33.29 on run q93hch9a](evidence/06_test_metrics.png)
 
-### 7. Lineage
+### 10. Lineage
 
-Open the **Lineage** tab on [random_forest_export v29](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29). The graph is `sample.csv` → `clean_sample.csv` → `trainval_data.csv` → `random_forest_export`, version `v29`, alias `prod`.
+This check came back as Needs Improvement. Open the **Lineage** tab on [random_forest_export v29](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v29). The graph is `sample.csv` → `clean_sample.csv` → `trainval_data.csv` → `random_forest_export`, version `v29`, alias `prod`.
 
 ![lineage of random_forest_export v29](evidence/07_complete_pipeline_lineage.png)
 
-### 8. Release 1.0.0 fails on sample2
+### 11. Release 1.0.0
 
-[Release 1.0.0](https://github.com/mynamerahulkumar/UcityBuild_ml_pipeline_short_term_rental_Price/releases/tag/1.0.0) is commit `dfd430d`. [Run tys16ox1](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/tys16ox1) records that commit, job type `data_tests`. It used `clean_sample.csv:v1` (46,428 rows, 1 row outside the NYC box) against reference `v0`. An earlier run from the same tag is [0o3tdnpk](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/0o3tdnpk). The W&B **Logs** tab does not contain `assert np.int64(1) == 0`. There is no pytest screenshot.
+[config.yaml](config.yaml) stores the winning defaults `max_tfidf_features: 30` and `random_forest.max_features: 0.33`. [Release 1.0.0](https://github.com/mynamerahulkumar/UcityBuild_ml_pipeline_short_term_rental_Price/releases/tag/1.0.0) is commit `dfd430d`.
 
 ![GitHub release 1.0.0 at commit dfd430d](evidence/08_release_page.png)
 
+### 12. Release 1.0.0 fails on sample2
+
+This check came back as Needs Improvement. [Run tys16ox1](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/tys16ox1) records commit `dfd430d`, job type `data_tests`. It used `clean_sample.csv:v1` (46,428 rows, 1 row outside the NYC box) against reference `v0`. An earlier run from the same tag is [0o3tdnpk](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/0o3tdnpk). The W&B **Logs** tab does not contain `assert np.int64(1) == 0`. There is no pytest screenshot.
+
 ![data-check run tys16ox1 for tag 1.0.0](evidence/08_release_1_0_0_expected_failure.png)
 
-### 9. Release 1.0.1 trains a new model
+### 13. Geographic filter
 
-[Release 1.0.1](https://github.com/mynamerahulkumar/UcityBuild_ml_pipeline_short_term_rental_Price/releases/tag/1.0.1) is commit `fb06810`. [src/basic_cleaning/run.py](src/basic_cleaning/run.py) at that tag drops rows outside the NYC box before `data_check`. [Run zkt33i1l](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/zkt33i1l) records that commit and used `clean_sample.csv:v2` (46,427 rows, 0 outside the box). The W&B **Logs** tab does not contain `6 passed`.
+[src/basic_cleaning/run.py](src/basic_cleaning/run.py) drops rows outside longitude [-74.25, -73.50] and latitude [40.5, 41.2] before the cleaned file is saved. Release 1.0.0 does not contain this filter. Release 1.0.1 does.
 
-The training run recorded at commit `fb06810` is [8c120q11](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/8c120q11). It logged [random_forest_export v25](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v25) with validation MAE 31.90. `prod` stays on v29. [Run h5jmcd2y](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/h5jmcd2y) later logged [v30](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v30) from commit `a24b565`. That export is `:latest` and is not the tag checkout.
+### 14. Release 1.0.1
+
+[Release 1.0.1](https://github.com/mynamerahulkumar/UcityBuild_ml_pipeline_short_term_rental_Price/releases/tag/1.0.1) is commit `fb06810`.
 
 ![GitHub release 1.0.1 at commit fb06810](evidence/09_release_page.png)
+
+### 15. Release 1.0.1 trains a new model
+
+This check came back as Needs Improvement. [Run zkt33i1l](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/zkt33i1l) records commit `fb06810` and used `clean_sample.csv:v2` (46,427 rows, 0 outside the box). The W&B **Logs** tab does not contain `6 passed`.
+
+The training run recorded at commit `fb06810` is [8c120q11](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/8c120q11). It logged [random_forest_export v25](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v25) with validation MAE 31.90. `prod` stays on v29. [Run h5jmcd2y](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/runs/h5jmcd2y) later logged [v30](https://wandb.ai/dharacoding-dhara-coding/nyc_airbnb/artifacts/model_export/random_forest_export/v30) from commit `a24b565`. That export is `:latest` and is not the tag checkout.
 
 ![data-check run zkt33i1l for tag 1.0.1](evidence/09_release_1_0_1_success.png)
 
